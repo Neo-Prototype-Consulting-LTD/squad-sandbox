@@ -102,7 +102,7 @@ function saveState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) { /* storage may be off */ }
 }
 const board = side => state.boards[state.set][side];
-const keysInOrder = () => LANES.flatMap(l => COLS.map(c => `${l}-${c}`));
+function keysInOrder() { return LANES.flatMap(l => COLS.map(c => `${l}-${c}`)); }
 
 function encodeSide(side) {
   return keysInOrder().map(k => (board(side)[k] ? CODE[board(side)[k]] : ".")).join("");
