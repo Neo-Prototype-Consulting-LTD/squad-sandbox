@@ -7,7 +7,7 @@ Only "drag units onto the 3x3 board" and the beach arena look are Nam's asks. Ev
 - `arena/beach-arena.png` (1672x941, also `.jpg` 320 KB): Nam's beach arena without the title banner. The "Blue Team" / "Red Team" bars, their 4 slot boxes and the VS are painted into this image; there are no separate banner or VS files.
 - `arena/cells.json`: the 18 grid cells as slanted quads in image pixels (side, lane 1-3, column front/middle/back, quad corners, center, feet point). Scale every number by `displayedWidth / 1672`.
 - `units/blue/*.png`, `units/red/*.png`: spear, sword (also used for Sword + Shield), axe, bow, cannon, healer, wizard, lance. Transparent PNG, about 300-420 px; red faces left.
-- Missing here: Gun (Gunner) and Bard, blue and red. They only exist as Figma AI placeholders in the Figma file (Unit fight cards Gun 14:345, Bard 14:861). Export them from Figma or show a placeholder until real art exists.
+- Gun and Bard (blue and red) are in assets/units/{blue,red}/, exported from the Figma fight cards (Gun 14:345, Bard 14:861).
 
 ## Arena geometry (image pixels)
 - Row lines y: 318, 457, 596, 734 (lanes 1, 2, 3).

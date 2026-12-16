@@ -55,7 +55,7 @@ const UNITS = {
     { id: "gun", name: "Gun", pick: "any", rule: "Any enemy, then the whole column across all 3 lanes, with the bow falloff." },
   ],
 };
-const PLACEHOLDER = { gun: true, bard: true };
+const PLACEHOLDER = {};
 const unitDef = (set, id) => UNITS[set].find(u => u.id === id);
 const spriteUrl = (side, id, set) => {
   const def = unitDef(set, id);
