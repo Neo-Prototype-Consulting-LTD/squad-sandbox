@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 320" width="300" height="320">
+  <ellipse cx="150" cy="300" rx="90" ry="16" fill="#000" opacity="0.25"/>
+  <path d="M150 40a46 46 0 1 1 0 92a46 46 0 1 1 0-92z" fill="#1b1f2b" stroke="#ef4444" stroke-width="8"/>
+  <path d="M70 300c0-90 30-150 80-150s80 60 80 150z" fill="#1b1f2b" stroke="#ef4444" stroke-width="8"/>
+  <text x="150" y="245" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="40" fill="#ffffff">BARD</text>
+  <text x="150" y="98" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="40" fill="#ef4444">?</text>
+</svg>

@@ -2,38 +2,79 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Squad Sandbox</title>
+  <meta name="description" content="Place units on two 3x3 squads on the beach arena and preview who each unit can hit.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Squad Sandbox</h1>
-    <p class="hint">Drag a unit onto a cell. Drag a placed unit to move it, or drag it back to the unit list to remove it.
-      You can also click a unit, then click a cell.</p>
+  <div id="rotate" role="alert">
+    <div class="rotate-box">
+      <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><rect x="20" y="6" width="24" height="44" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 44a26 26 0 0 0 24 16" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 55l6 5-6 4" fill="none" stroke="currentColor" stroke-width="3"/></svg>
+      <h2>Turn your phone sideways</h2>
+      <p>The arena needs the wide screen.</p>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <h1 class="logo">SQUAD SANDBOX</h1>
+    <div class="set-toggle" role="group" aria-label="Unit set">
+      <button type="button" data-set="atlantica">Atlantica 9</button>
+      <button type="button" data-set="ideas">Our ideas</button>
+    </div>
+    <div class="actions" id="actions">
+      <button type="button" id="btn-sample">Load sample</button>
+      <button type="button" id="btn-swap">Swap sides</button>
+      <button type="button" id="btn-clear">Clear board</button>
+      <button type="button" id="btn-link" class="primary">Copy link</button>
+    </div>
+    <button type="button" id="btn-menu" class="menu-btn" aria-label="More actions" aria-expanded="false">⋯</button>
   </header>
 
-  <main>
-    <section class="units" aria-label="Units">
-      <h2>Units</h2>
-      <ul id="unit-list" class="unit-list"></ul>
-      <button id="reset" type="button">Clear both boards</button>
-    </section>
+  <main class="layout">
+    <aside class="side">
+      <div class="units-panel" id="units-panel">
+        <div class="panel-title">Units</div>
+        <ul id="unit-list" class="unit-list"></ul>
+        <div class="remove-label" aria-hidden="true">Drop to remove</div>
+      </div>
+      <div class="sheet" id="sheet"></div>
+    </aside>
 
-    <section class="field">
-      <div class="board-wrap">
-        <h2>Our squad</h2>
-        <!-- Our front column faces the enemy, so ours reads Back → Front -->
-        <div class="board" id="board-ours" data-side="ours" data-cols="back,middle,front"></div>
+    <section class="stage">
+      <div class="arena-wrap">
+        <svg id="arena" viewBox="0 0 1672 941" role="img" aria-label="Beach arena with the Blue and Red 3x3 boards">
+          <defs>
+            <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f87171"/></marker>
+            <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b5cf6"/></marker>
+          </defs>
+          <image href="assets/arena/beach-arena.jpg" x="0" y="0" width="1672" height="941"/>
+          <g id="g-labels"></g>
+          <g id="g-counts"></g>
+          <g id="g-cells"></g>
+          <g id="g-sprites"></g>
+          <g id="g-lines"></g>
+          <g id="g-badges"></g>
+          <g id="g-preview"></g>
+        </svg>
+        <div id="hint" class="hint" hidden></div>
       </div>
-      <div class="versus" aria-hidden="true">vs</div>
-      <div class="board-wrap">
-        <h2>Enemy squad</h2>
-        <div class="board" id="board-enemy" data-side="enemy" data-cols="front,middle,back"></div>
+      <div class="key" aria-label="Colour key">
+        <span><i class="sw sw-pick"></i>Can pick</span>
+        <span><i class="sw sw-cant"></i>Can't reach</span>
+        <span><i class="sw sw-target"></i>Target</span>
+        <span><i class="sw sw-also"></i>Also hit</span>
+        <span><i class="sw sw-sel"></i>Selected</span>
+        <span class="key-note">Tap a unit on the arena to see who it can hit. Tap a green enemy to change the target.</span>
       </div>
+      <div class="info" id="info"></div>
     </section>
   </main>
 
+  <div id="toast" class="toast" role="status" hidden></div>
   <script src="script.js"></script>
 </body>
 </html>

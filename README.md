@@ -1,22 +1,27 @@
 # Squad Sandbox
 
-A small static web version of our 3x3 squad board game.
+A small static web version of our 3x3 squad board game, on the beach arena.
+Live: https://neo-prototype-consulting-ltd.github.io/squad-sandbox/
 
-- Two 3x3 boards: ours and the enemy's. Columns are Front, Middle and Back; rows are lanes 1 to 3.
-  The two Front columns face each other in the middle of the screen.
-- A unit list (spear, sword, axe, bow, gun, cannon, healer, wizard, bard) to drag onto cells.
+Design: Figma "Turn-Based RPG – Unit Fight Cards", section "Website · Squad Sandbox", and HacknPlan wiki #198.
+Asset sizes, colours and arena geometry: `assets/BUILD-NOTES.md`.
 
-## How to use
+## What it does
 
-- Drag a unit from the list onto any cell. The same unit can be placed more than once.
-- Drag a placed unit to another cell to move it; dropping onto an occupied cell swaps the two.
-- Drag a placed unit back to the list (or off the boards) to remove it, or double-click it.
-- Without dragging: click a unit, then click a cell. Keyboard: Tab to a unit, Enter, Tab to a cell, Enter; Delete clears a cell.
-- "Clear both boards" empties everything. The layout is saved in the browser (localStorage).
-
-Works with mouse and touch.
+- Two 3x3 boards on the beach arena, Blue on the left and Red on the right. The front columns face each other.
+- Unit sets: **Atlantica 9** (spear, sword, axe, bow, gun, cannon, healer, wizard, bard) and **Our ideas**
+  (spear, axe, sword + shield, bow, lance, gun). Gun and Bard use placeholder art until real sprites exist.
+- Drag a unit from the list onto any cell of either side. Drag a placed unit to move it; dropping on a filled cell
+  swaps them (across sides too). Drag a unit back onto the list to remove it. Dropping anywhere else does nothing.
+- Without dragging: tap a unit in the list, then tap a cell.
+- Tap a placed unit to see who it can hit: green = can pick, grey = can't reach, red = target, orange = also hit,
+  with HIT and DMG badges. Tap another green enemy to change the target.
+- Load sample, Swap sides, Clear board, and Copy link (the layout goes into the link).
+- Phones: sideways only. Upright shows "Turn your phone sideways".
 
 ## Running
 
-Plain HTML, CSS and JS, no build step. Open `index.html` in a browser, or serve it with GitHub Pages
-(Settings → Pages → Deploy from a branch → `main` / root).
+Plain HTML, CSS and JS, no build step. Open `index.html` in a browser.
+
+Every push to `main` deploys to GitHub Pages through `.github/workflows/pages.yml`
+(Settings → Pages → Source: GitHub Actions).
