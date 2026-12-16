@@ -127,6 +127,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .tag.melee { background: var(--teal); }
 .tag.any { background: var(--purple); }
+.tag.decide { background: #5c400d; color: #ffc84d; margin-top: 3px; }
 .ph { display: block; font-size: 10px; color: var(--muted); }
 
 .remove-label { display: none; }

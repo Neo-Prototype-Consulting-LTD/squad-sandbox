@@ -54,3 +54,4 @@ Only "drag units onto the 3x3 board" and the beach arena look are Nam's asks. Ev
 - Melee (first in each lane) picks the first ground unit in each enemy lane; an empty front cell lets it reach behind.
 - Bow, gun, cannon, instrument and staff pick any enemy.
 - Spear (Our ideas): target 100% damage and hit, unit right behind 50% / 50%.
+- Ideas 7-11 (cannon, dual axes, dual swords, assassin, mage) are assets/units/{blue,red}/idea-*.png: the Figma AI placeholder sprites with the background removed, a team base added, and the red copy mirrored and recoloured.

@@ -10,7 +10,7 @@ Asset sizes, colours and arena geometry: `assets/BUILD-NOTES.md`.
 
 - Two 3x3 boards on the beach arena, Blue on the left and Red on the right. The front columns face each other.
 - Unit sets: **Atlantica 9** (spear, sword, axe, bow, gun, cannon, healer, wizard, bard) and **Our ideas**
-  (spear, axe, sword + shield, bow, lance, gun). Every unit uses its real sprite from the Figma UX.
+  (spear, axe, sword + shield, bow, lance, gun, plus the To-decide Ideas 7-11: cannon, dual axes, dual swords, assassin, mage). Every unit uses its real sprite from the Figma UX.
 - Drag a unit from the list onto any cell of either side. Drag a placed unit to move it; dropping on a filled cell
   swaps them (across sides too). Drag a unit back onto the list to remove it. Dropping anywhere else does nothing.
 - Without dragging: tap a unit in the list, then tap a cell.

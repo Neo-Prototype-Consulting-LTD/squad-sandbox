@@ -53,6 +53,11 @@ const UNITS = {
     { id: "bow", name: "Bow", pick: "any", rule: "Any enemy, weaker the deeper it stands: 1st in lane 100/100, 2nd 80/90, 3rd 60/80 (hit/dmg)." },
     { id: "lance", name: "Lance", pick: "melee", rule: "Hits one target and pushes it back 1 slot if the cell behind is empty. Can't push a spear." },
     { id: "gun", name: "Gun", pick: "any", rule: "Any enemy, then the whole column across all 3 lanes, with the bow falloff." },
+    { id: "cannon", name: "Cannon", sprite: "idea-cannon", pick: "any", toDecide: true, rule: "To decide. Shows one 100% hit on the target until its rules are set." },
+    { id: "dualaxes", name: "Dual Axes", sprite: "idea-dualaxes", pick: "melee", toDecide: true, rule: "To decide. Shows one 100% hit on the target until its rules are set." },
+    { id: "dualswords", name: "Dual Swords", sprite: "idea-dualswords", pick: "melee", toDecide: true, rule: "To decide. Shows one 100% hit on the target until its rules are set." },
+    { id: "assassin", name: "Assassin", sprite: "idea-assassin", pick: "any", toDecide: true, rule: "To decide. Shows one 100% hit on the target until its rules are set." },
+    { id: "mage", name: "Mage", sprite: "idea-mage", pick: "any", magic: true, toDecide: true, rule: "To decide. Magic hit on the target, 100% until its rules are set." },
   ],
 };
 const PLACEHOLDER = {};
@@ -76,7 +81,7 @@ const SAMPLES = {
 };
 
 // Short codes for shared links.
-const CODE = { spear: "s", sword: "w", axe: "a", bow: "b", gun: "g", cannon: "c", healer: "h", wizard: "z", bard: "d", shield: "p", lance: "l" };
+const CODE = { spear: "s", sword: "w", axe: "a", bow: "b", gun: "g", cannon: "c", healer: "h", wizard: "z", bard: "d", shield: "p", lance: "l", dualaxes: "x", dualswords: "v", assassin: "n", mage: "m" };
 const FROM_CODE = Object.fromEntries(Object.entries(CODE).map(([k, v]) => [v, k]));
 
 // ---------- state ----------
@@ -304,8 +309,9 @@ function renderList() {
     card.setAttribute("role", "button");
     card.setAttribute("aria-label", `${u.name}: drag onto a cell, or tap then tap a cell`);
     const tag = u.pick === "melee" ? '<span class="tag melee">FIRST IN EACH LANE</span>' : '<span class="tag any">ANY ENEMY</span>';
+    const decide = u.toDecide ? '<span class="tag decide">TO DECIDE</span>' : "";
     const ph = PLACEHOLDER[u.sprite || u.id] ? '<span class="ph">placeholder art</span>' : "";
-    card.innerHTML = `<img src="${spriteUrl("blue", u.id, state.set)}" alt=""><span class="name">${u.name}</span>${ph}${tag}`;
+    card.innerHTML = `<img src="${spriteUrl("blue", u.id, state.set)}" alt=""><span class="name">${u.name}</span>${ph}${u.toDecide ? decide : tag}`;
     li.appendChild(card);
     list.appendChild(li);
   }
