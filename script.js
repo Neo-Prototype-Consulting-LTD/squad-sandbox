@@ -234,7 +234,7 @@ function attackPreview(set, def, tKey, enemy) {
       // Same as the Atlantica gun (Nam, Dec 16): the whole lane, even across a gap.
       const inLane = [0, 1, 2].filter(i => enemy[key(t.lane, i)]);
       inLane.forEach((ci, n) => add(key(t.lane, ci), ci === t.ci ? "target" : "also", 100, n === 0 ? 100 : 50));
-      notes.push("Same as the Atlantica gun. Hit 100% is a proposal; the 50% behind comes from an older guide.");
+      notes.push("Hit 100% is a proposal; the 50% behind comes from an older guide.");
       break;
     }
     default:
