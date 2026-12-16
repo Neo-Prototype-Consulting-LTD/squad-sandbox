@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Squad Sandbox</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Squad Sandbox</h1>
+    <p class="hint">Drag a unit onto a cell. Drag a placed unit to move it, or drag it back to the unit list to remove it.
+      You can also click a unit, then click a cell.</p>
+  </header>
+
+  <main>
+    <section class="units" aria-label="Units">
+      <h2>Units</h2>
+      <ul id="unit-list" class="unit-list"></ul>
+      <button id="reset" type="button">Clear both boards</button>
+    </section>
+
+    <section class="field">
+      <div class="board-wrap">
+        <h2>Our squad</h2>
+        <!-- Our front column faces the enemy, so ours reads Back → Front -->
+        <div class="board" id="board-ours" data-side="ours" data-cols="back,middle,front"></div>
+      </div>
+      <div class="versus" aria-hidden="true">vs</div>
+      <div class="board-wrap">
+        <h2>Enemy squad</h2>
+        <div class="board" id="board-enemy" data-side="enemy" data-cols="front,middle,back"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
