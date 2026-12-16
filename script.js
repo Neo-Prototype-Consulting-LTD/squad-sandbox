@@ -52,7 +52,7 @@ const UNITS = {
     { id: "shield", name: "Sword + Shield", sprite: "sword", pick: "melee", rule: "Hits one target. Takes direct hits aimed at the ally right behind it." },
     { id: "bow", name: "Bow", pick: "any", rule: "Any enemy, weaker the deeper it stands: 1st in lane 100/100, 2nd 80/90, 3rd 60/80 (hit/dmg)." },
     { id: "lance", name: "Lance", pick: "melee", rule: "Hits one target and pushes it back 1 slot if the cell behind is empty. Can't push a spear." },
-    { id: "gun", name: "Gun", pick: "any", rule: "Any enemy, then the whole column across all 3 lanes, with the bow falloff." },
+    { id: "gun", name: "Gun", pick: "any", rule: "Same as the Atlantica gun: shoots down the target's lane, even across a gap. First unit 100%, the ones behind 50%." },
     { id: "cannon", name: "Cannon", sprite: "idea-cannon", pick: "any", toDecide: true, rule: "To decide. Shows one 100% hit on the target until its rules are set." },
     { id: "dualaxes", name: "Dual Axes", sprite: "idea-dualaxes", pick: "melee", toDecide: true, rule: "To decide. Shows one 100% hit on the target until its rules are set." },
     { id: "dualswords", name: "Dual Swords", sprite: "idea-dualswords", pick: "melee", toDecide: true, rule: "To decide. Shows one 100% hit on the target until its rules are set." },
@@ -218,8 +218,7 @@ function attackPreview(set, def, tKey, enemy) {
       else { hits[0].note = "PUSHED BACK 1"; notes.push("The target is pushed back 1 slot."); }
       break;
     }
-    case "bow":
-    case "gun": {
+    case "bow": {
       const d = depth(enemy, t.lane, t.ci);
       const guard = guardCheck();
       if (guard) {
@@ -229,15 +228,13 @@ function attackPreview(set, def, tKey, enemy) {
       } else {
         add(tKey, "target", FALL_HIT[d], FALL_DMG[d]);
       }
-      if (def.id === "gun") {
-        for (const l of LANES) {
-          if (l === t.lane) continue;
-          const k = key(l, t.ci);
-          const dd = depth(enemy, l, t.ci);
-          add(k, "also", FALL_HIT[dd], FALL_DMG[dd]);
-        }
-        notes.push("Each unit in the column uses its own place in its lane (proposal).");
-      }
+      break;
+    }
+    case "gun": {
+      // Same as the Atlantica gun (Nam, Dec 16): the whole lane, even across a gap.
+      const inLane = [0, 1, 2].filter(i => enemy[key(t.lane, i)]);
+      inLane.forEach((ci, n) => add(key(t.lane, ci), ci === t.ci ? "target" : "also", 100, n === 0 ? 100 : 50));
+      notes.push("Same as the Atlantica gun. Hit 100% is a proposal; the 50% behind comes from an older guide.");
       break;
     }
     default:
