@@ -405,8 +405,8 @@ function renderArena() {
         continue;
       }
       const isT = h.role === "target";
-      pill(gb, bx, g.cy - 14, `HIT ${h.hit}%`, isT ? "#2563eb" : "#1d4ed8", { h: 26, charW: 9.5 });
-      pill(gb, bx, g.cy + 16, `DMG ${h.dmg}%`, isT ? "#ef4444" : "#f97316", { h: 26, charW: 9.5 });
+      pill(gb, bx, g.cy - 38, `HIT ${h.hit}%`, isT ? "#2563eb" : "#1d4ed8", { h: 26, charW: 9.5 });
+      pill(gb, bx, g.cy - 9, `DMG ${h.dmg}%`, isT ? "#ef4444" : "#f97316", { h: 26, charW: 9.5 });
       let topY = g.feetY - 192;
       if (h.note) { pill(gb, g.cx, topY, h.note, h.note === "GUARD" ? "#1d4ed8" : "#f59e0b", { h: 26, charW: 9.5 }); topY -= 30; }
       if (h.stun) pill(gb, g.cx, topY, "STUN · 1/3", "#8b5cf6", { h: 26, charW: 9.5 });
