@@ -175,12 +175,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cell.swap-over { fill: rgba(245,158,11,.5); stroke: var(--amber); stroke-width: 3; stroke-dasharray: none; }
 .cell.removing { fill: rgba(239,68,68,.15); stroke: var(--red); stroke-width: 3; stroke-dasharray: 10 8; }
 
+/* half-tile spots (Our ideas): taps go to the cell below and script.js picks the nearest spot */
+.cell.half-off { fill: none; stroke: none; pointer-events: none; }
+.cell.half-open { fill: rgba(139,92,246,.10); stroke: var(--purple); stroke-width: 2.5; stroke-dasharray: 12 8; pointer-events: none; }
+body:not(.has-half-spots) .half-only { display: none; }
+
 .sprite { pointer-events: none; }
 .sprite.dim { opacity: .45; }
 .sprite.lifted { opacity: .35; }
 #g-badges, #g-lines, #g-preview, #g-labels, #g-counts { pointer-events: none; }
 .lbl { font: 700 22px Inter, sans-serif; fill: #5b3a12; }
 .pill-text { font: 700 17px Inter, sans-serif; fill: #fff; }
+.guard-text { font: 700 13px Inter, sans-serif; fill: #fff; }
 .count-text { font: 700 19px Inter, sans-serif; fill: #fff; letter-spacing: .5px; }
 
 .hint {
@@ -217,6 +223,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sw-cant { background: #0b0d12; border: 2px solid var(--grey); }
 .sw-target { background: rgba(239,68,68,.6); border: 2px solid var(--red); }
 .sw-also { background: rgba(249,115,22,.55); border: 2px solid var(--orange); }
+.sw-half { background: rgba(139,92,246,.15); border: 2px dashed var(--purple); }
 .sw-sel { background: rgba(59,130,246,.4); border: 2px solid #fff; }
 
 /* ---------- info bar ---------- */

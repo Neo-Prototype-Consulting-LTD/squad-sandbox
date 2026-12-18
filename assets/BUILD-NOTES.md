@@ -55,3 +55,30 @@ Only "drag units onto the 3x3 board" and the beach arena look are Nam's asks. Ev
 - Bow, gun, cannon, instrument and staff pick any enemy.
 - Spear (Our ideas): target 100% damage and hit, unit right behind 50% / 50%.
 - Ideas 7-11 (cannon, dual axes, dual swords, assassin, mage) are assets/units/{blue,red}/idea-*.png: the Figma AI placeholder sprites with the background removed, a team base added, and the red copy mirrored and recoloured.
+
+## Half-tile spots (Idea 12 "Guarding spot", proposal, "Our ideas" set only)
+Rules: HacknPlan wiki #195, "Idea 12 · Guarding spot". Figma card 101:466.
+
+Geometry
+- Two per column: H12 (y 387.5 to 526.5) and H23 (y 526.5 to 665.5), on the same slanted column lines. Feet = bottom minus 12.
+- In code they are lanes 1.5 and 2.5, for example `1.5-front`. They are computed in `script.js`, not stored in cells.json.
+- Units half a lane apart in a column close each other: H12 closes L1 and L2, H23 closes L2 and L3, and the other way round. H12 and H23 can both be used.
+- Spots overlap, so a drop or tap goes to the usable spot whose centre is nearest. A closed spot does nothing.
+
+Rules in the preview
+- A half-tile unit stands in both lanes. Melee can't pick allies behind it in those lanes; if both H12 and H23 are filled, both are first in lane 2.
+- Gun: can't pick past the guard. The guard takes 100% and the line goes on behind it at 50%. Tap an ally behind the guard to aim down that ally's lane. Tapping the guard itself uses the lane with more units (lane with the lower number on a tie).
+- Bow, cannon, staff, instrument and Assassin ignore the guard when picking. It still counts as a unit in front for the bow's fall-off, and a Sword + Shield still takes aimed bow shots (Idea 3).
+- Spear: hits every unit right behind, so a half-tile target can have two. Axe: neighbours of either lane. Each unit takes a given hit once.
+- Lance: pushes a half-tile unit to the same spot one column back if that spot is open.
+- To decide, as constants at the top of `script.js`: `SHIELD_GUARD_COVERS_BOTH_ON_HALF_SPOT`, `HALF_SPOT_GUARD_WORKS_WHEN_STUNNED` (no effect until the board tracks stun), `HALF_SPOTS_FOR_ALL_UNITS`.
+
+Look
+- Open spot while placing: dashed purple #8b5cf6, 10% fill. Filled: team colour, plus a "GUARD · 2 LANES" pill above the name.
+- Guarded allies: "can't reach" style and a blue #2563eb "PROTECTED" pill. An ally the gun's line still hits shows "also hit" instead.
+
+Links
+- Extra parts `blueHalf` / `redHalf`, for example `redHalf=1.5fp` = lane 1.5, front, unit code p. Links without half-tile units are unchanged.
+
+Sample
+- This set has no plain sword or wizard, so "Guarding spot sample" uses Sword + Shield and Mage for them.

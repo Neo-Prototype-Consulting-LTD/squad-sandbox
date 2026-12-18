@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <div id="rotate" role="alert">
@@ -27,6 +27,7 @@
     </div>
     <div class="actions" id="actions">
       <button type="button" id="btn-sample">Load sample</button>
+      <button type="button" id="btn-guard-sample" class="half-only">Guarding spot sample</button>
       <button type="button" id="btn-swap">Swap sides</button>
       <button type="button" id="btn-clear">Clear board</button>
       <button type="button" id="btn-link" class="primary">Copy link</button>
@@ -68,6 +69,7 @@
         <span><i class="sw sw-target"></i>Target</span>
         <span><i class="sw sw-also"></i>Also hit</span>
         <span><i class="sw sw-sel"></i>Selected</span>
+        <span class="half-only"><i class="sw sw-half"></i>Half-tile spot</span>
         <span class="key-note">Tap a unit on the arena to see who it can hit. Tap a green enemy to change the target.</span>
       </div>
       <div class="info" id="info"></div>
@@ -75,6 +77,6 @@
   </main>
 
   <div id="toast" class="toast" role="status" hidden></div>
-  <script src="script.js?v=8"></script>
+  <script src="script.js?v=9"></script>
 </body>
 </html>

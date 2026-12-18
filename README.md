@@ -16,6 +16,9 @@ Asset sizes, colours and arena geometry: `assets/BUILD-NOTES.md`.
 - Without dragging: tap a unit in the list, then tap a cell.
 - Tap a placed unit to see who it can hit: green = can pick, grey = can't reach, red = target, orange = also hit,
   with HIT and DMG badges. Tap another green enemy to change the target.
+- **Our ideas** only: half-tile "guarding spots" between two lanes (Idea 12, proposal). A unit there stands in both lanes,
+  so it guards two allies behind it against melee and gun picks. "Guarding spot sample" shows it.
+  Geometry and rules: `assets/BUILD-NOTES.md`.
 - Load sample, Swap sides, Clear board, and Copy link (the layout goes into the link).
 - Phones: sideways only. Upright shows "Turn your phone sideways".
 
