@@ -127,6 +127,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .tag.melee { background: var(--teal); }
 .tag.any { background: var(--purple); }
+.tag.guard-blue { background: var(--blue); }
+.tag.guard-red { background: var(--red); }
 .tag.decide { background: #5c400d; color: #ffc84d; margin-top: 3px; }
 .ph { display: block; font-size: 10px; color: var(--muted); }
 
@@ -177,7 +179,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* half-tile spots (Our ideas): taps go to the cell below and script.js picks the nearest spot */
 .cell.half-off { fill: none; stroke: none; pointer-events: none; }
-.cell.half-open { fill: rgba(139,92,246,.10); stroke: var(--purple); stroke-width: 2.5; stroke-dasharray: 12 8; pointer-events: none; }
+.cell.half-over { fill: rgba(139,92,246,.4); stroke: var(--purple); stroke-width: 3; }
+.half-dot { fill: rgba(139,92,246,.55); stroke: #fff; stroke-width: 3; pointer-events: none; }
 body:not(.has-half-spots) .half-only { display: none; }
 
 .sprite { pointer-events: none; }
@@ -223,7 +226,7 @@ body:not(.has-half-spots) .half-only { display: none; }
 .sw-cant { background: #0b0d12; border: 2px solid var(--grey); }
 .sw-target { background: rgba(239,68,68,.6); border: 2px solid var(--red); }
 .sw-also { background: rgba(249,115,22,.55); border: 2px solid var(--orange); }
-.sw-half { background: rgba(139,92,246,.15); border: 2px dashed var(--purple); }
+.sw-half { background: rgba(139,92,246,.55); border: 2px solid #fff; border-radius: 50%; }
 .sw-sel { background: rgba(59,130,246,.4); border: 2px solid #fff; }
 
 /* ---------- info bar ---------- */
@@ -369,6 +372,8 @@ body:not(.has-half-spots) .half-only { display: none; }
   .sheet-head { display: flex; align-items: flex-start; gap: 8px; }
   .sheet-head img { width: 44px; height: 44px; object-fit: contain; }
   .sheet-head .close { margin-left: auto; padding: 2px 9px; }
+  .sheet [data-act="stun"] { width: 100%; margin-bottom: 8px; }
+  .sheet-head .tag { margin: 0 0 8px; }
   .sheet .remove { width: 100%; border-color: rgba(239,68,68,.6); color: #fca5a5; }
   .hint { font-size: 11px; bottom: 8px; }
 }

@@ -36,12 +36,6 @@ for (const side of SIDES) for (const lane of LANES) for (const col of COLS) GEOM
 // Lane 1.5 = H12 (between lanes 1 and 2), lane 2.5 = H23 (between lanes 2 and 3). Keys look like "1.5-front".
 const HALF_LANES = [1.5, 2.5];
 const HALF_SPOT_SETS = ["ideas"];
-// to decide (wiki #195 Idea 12): a Sword + Shield on a half-tile spot guards both allies straight behind it (true) or nobody (false).
-const SHIELD_GUARD_COVERS_BOTH_ON_HALF_SPOT = true;
-// to decide (wiki #195 Idea 12): a stunned unit on a half-tile spot still blocks. No effect until the board tracks stun (see isStunned).
-const HALF_SPOT_GUARD_WORKS_WHEN_STUNNED = true;
-// to decide (wiki #195 Idea 12): any unit may stand on a half-tile spot (true) or only Sword + Shield (false).
-const HALF_SPOTS_FOR_ALL_UNITS = true;
 
 function halfGeom(side, lane, col) {
   const i = COL_LINES[side].order.indexOf(col);
@@ -102,10 +96,9 @@ const SAMPLES = {
 };
 
 // Extra "Our ideas" sample, same as the Figma card "Idea 12 · Guarding spot".
-// This set has no plain sword or wizard, so Sword + Shield and Mage stand in for them.
 const GUARD_SAMPLE = {
   blue: { "2-front": "shield" },
-  red: { "1.5-front": "shield", "1-middle": "bow", "2-middle": "mage", "3-front": "axe" },
+  red: { "1.5-front": "shield", "1-middle": "bow", "2-middle": "gun", "3-front": "axe" },
 };
 
 // Short codes for shared links.
@@ -114,6 +107,7 @@ const FROM_CODE = Object.fromEntries(Object.entries(CODE).map(([k, v]) => [v, k]
 
 // ---------- state ----------
 // state.boards[set][side]["lane-col"] = unit id
+// state.stunned[side]["lane-col"] = true for a stunned unit on a half-tile spot ("Our ideas" only)
 let state = loadState();
 let selected = null;   // { side, key } of the attacker being looked at
 let targetKey = null;  // key on the enemy side
@@ -122,14 +116,17 @@ let drag = null;
 
 function emptyBoards() { return { atlantica: { blue: {}, red: {} }, ideas: { blue: {}, red: {} } }; }
 
+function noStuns() { return { blue: {}, red: {} }; }
+const stunsOf = side => (hasHalfSpots() ? state.stunned[side] : {});
+
 function loadState() {
   const fromHash = parseHash(location.hash);
   if (fromHash) return fromHash;
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved && saved.boards && UNITS[saved.set]) return saved;
+    if (saved && saved.boards && UNITS[saved.set]) return { ...saved, stunned: saved.stunned || noStuns() };
   } catch (_) { /* ignore */ }
-  return { set: "atlantica", boards: emptyBoards() };
+  return { set: "atlantica", boards: emptyBoards(), stunned: noStuns() };
 }
 function saveState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) { /* storage may be off */ }
@@ -148,36 +145,39 @@ function encodeSide(side) {
   return keysInOrder().map(k => (board(side)[k] ? CODE[board(side)[k]] : ".")).join("");
 }
 // Half-tile units go in their own link part, so links without them look the same as before.
-// Example: "1.5fp,2.5mb" = Sword + Shield on H12 front, Bow on H23 middle.
+// Example: "1.5fp!,2.5mb" = stunned Sword + Shield on H12 front, Bow on H23 middle.
 function encodeHalves(side) {
   return halfKeys().filter(k => board(side)[k]).map(k => {
     const [lane, col] = k.split("-");
-    return lane + col[0] + CODE[board(side)[k]];
+    return lane + col[0] + CODE[board(side)[k]] + (stunsOf(side)[k] ? "!" : "");
   }).join(",");
 }
-function parseHalves(text, set, b) {
+function parseHalves(text, set, b, stun) {
   for (const part of text.split(",")) {
-    const m = /^([12]\.5)([fmb])([a-z])$/.exec(part);
+    const m = /^([12]\.5)([fmb])([a-z])(!?)$/.exec(part);
     if (!m) continue;
     const k = `${m[1]}-${COLS.find(c => c[0] === m[2])}`;
     const id = FROM_CODE[m[3]];
-    if (id && unitDef(set, id) && canStandOn(id, k) && !b[k] && isOpen(b, k)) b[k] = id;
+    if (id && unitDef(set, id) && !b[k] && isOpen(b, k)) {
+      b[k] = id;
+      if (m[4]) stun[k] = true;
+    }
   }
 }
 function parseHash(hash) {
   const p = new URLSearchParams(hash.replace(/^#/, ""));
   const set = p.get("set");
   if (!UNITS[set] || !p.has("blue") || !p.has("red")) return null;
-  const boards = emptyBoards();
+  const boards = emptyBoards(), stunned = noStuns();
   for (const side of SIDES) {
     const s = p.get(side);
     keysInOrder().forEach((k, i) => {
       const id = FROM_CODE[s[i]];
       if (id && unitDef(set, id)) boards[set][side][k] = id;
     });
-    if (HALF_SPOT_SETS.includes(set)) parseHalves(p.get(`${side}Half`) || "", set, boards[set][side]);
+    if (HALF_SPOT_SETS.includes(set)) parseHalves(p.get(`${side}Half`) || "", set, boards[set][side], stunned[side]);
   }
-  return { set, boards };
+  return { set, boards, stunned };
 }
 
 // ---------- attack rules ----------
@@ -188,7 +188,6 @@ const inBoard = (lane, ci) => lane >= 1 && lane <= 3 && ci >= 0 && ci <= 2;
 
 // Function declarations here, because loadState() reads shared links before this line runs.
 function isHalf(k) { return !Number.isInteger(parseKey(k).lane); }
-function canStandOn(id, k) { return !isHalf(k) || HALF_SPOTS_FOR_ALL_UNITS || id === "shield"; }
 // A spot is closed when a unit stands half a lane away in the same column. `ignore` = the spot a moving unit leaves.
 function isOpen(b, k, ignore) {
   const [lane, col] = k.split("-");
@@ -199,47 +198,48 @@ const lanesOf = k => { const { lane } = parseKey(k); return isHalf(k) ? [lane - 
 // Units standing in this lane and column, on the full tile or on a half-tile spot that touches the lane.
 const occupants = (b, lane, ci) => [lane - 0.5, lane, lane + 0.5].map(l => key(l, ci)).filter(k => b[k]);
 
-// The board has no stun state yet. When it gets one, answer it here.
-const isStunned = () => false;
-const blocksLane = k => !isHalf(k) || HALF_SPOT_GUARD_WORKS_WHEN_STUNNED || !isStunned(k);
+// `stun` = { key: true } for the stunned units of that side. A stunned half-tile unit doesn't guard (decided).
+const blocksLane = (k, stun) => !isHalf(k) || !stun[k];
+// Idea 3: does this Sword + Shield take aimed hits for the ally behind it? Not on a half-tile spot.
+const shieldTakesAimedHits = k => !isHalf(k);
 // First half-tile guard that stands in front of column ci in this lane.
-function halfGuardAhead(enemy, lane, ci) {
+function halfGuardAhead(enemy, lane, ci, stun) {
   for (let i = 0; i < ci; i++) {
-    const g = occupants(enemy, lane, i).find(k => isHalf(k) && blocksLane(k));
+    const g = occupants(enemy, lane, i).find(k => isHalf(k) && blocksLane(k, stun));
     if (g) return g;
   }
   return null;
 }
 
-function pickable(def, enemy) {
+function pickable(def, enemy, stun = {}) {
   const out = new Set();
   if (def.pick === "melee") {
     for (const lane of LANES) {
       for (let ci = 0; ci < 3; ci++) {
         const occ = occupants(enemy, lane, ci);
         occ.forEach(k => out.add(k));
-        if (occ.some(blocksLane)) break;
+        if (occ.some(k => blocksLane(k, stun))) break;
       }
     }
   } else {
     for (const k of Object.keys(enemy)) {
       // A gun can't pick past a half-tile guard. Every other "any" unit ignores it.
-      if (def.id === "gun" && lanesOf(k).every(l => halfGuardAhead(enemy, l, parseKey(k).ci))) continue;
+      if (def.id === "gun" && lanesOf(k).every(l => halfGuardAhead(enemy, l, parseKey(k).ci, stun))) continue;
       out.add(k);
     }
   }
   return out;
 }
 // Allies that a half-tile guard keeps safe from this attacker's pick.
-function protectedBy(def, enemy, picks) {
+function protectedBy(def, enemy, picks, stun = {}) {
   if (def.pick !== "melee" && def.id !== "gun") return new Set();
-  return new Set(Object.keys(enemy).filter(k => !picks.has(k) && lanesOf(k).some(l => halfGuardAhead(enemy, l, parseKey(k).ci))));
+  return new Set(Object.keys(enemy).filter(k => !picks.has(k) && lanesOf(k).some(l => halfGuardAhead(enemy, l, parseKey(k).ci, stun))));
 }
 // The lane a gun shoots down. For a half-tile target: a lane with no guard in front first, then the one with more units.
-function gunLane(enemy, tKey) {
+function gunLane(enemy, tKey, stun) {
   const { ci } = parseKey(tKey);
   const count = l => [0, 1, 2].filter(i => occupants(enemy, l, i).length).length;
-  const score = l => (halfGuardAhead(enemy, l, ci) ? 0 : 10) + count(l);
+  const score = l => (halfGuardAhead(enemy, l, ci, stun) ? 0 : 10) + count(l);
   return lanesOf(tKey).reduce((best, l) => (score(l) > score(best) ? l : best));
 }
 
@@ -248,7 +248,7 @@ const depth = (enemy, k) => Math.min(...lanesOf(k).map(l => [0, 1, 2].filter(i =
 const FALL_HIT = [100, 80, 60], FALL_DMG = [100, 90, 80];
 
 // Returns { hits: [{key, role, hit, dmg, note}], notes: [] }
-function attackPreview(set, def, tKey, enemy) {
+function attackPreview(set, def, tKey, enemy, stun = {}) {
   const hits = [];
   const notes = [];
   const t = parseKey(tKey);
@@ -293,8 +293,7 @@ function attackPreview(set, def, tKey, enemy) {
   const tLanes = lanesOf(tKey);
   const guardCheck = () => {
     // A sword + shield right in front of a direct target takes the hit.
-    return unitsIn(tLanes, t.ci - 1).find(k => enemy[k] === "shield"
-      && (!isHalf(k) || (SHIELD_GUARD_COVERS_BOTH_ON_HALF_SPOT && blocksLane(k)))) || null;
+    return unitsIn(tLanes, t.ci - 1).find(k => enemy[k] === "shield" && shieldTakesAimedHits(k)) || null;
   };
   switch (def.id) {
     case "spear": {
@@ -335,8 +334,8 @@ function attackPreview(set, def, tKey, enemy) {
     case "gun": {
       // Same as the Atlantica gun (Nam, Dec 16): the whole lane, even across a gap.
       // A half-tile guard in front becomes the target and the line goes on behind it (Idea 12).
-      const lane = gunLane(enemy, tKey);
-      const main = halfGuardAhead(enemy, lane, t.ci) || tKey;
+      const lane = gunLane(enemy, tKey, stun);
+      const main = halfGuardAhead(enemy, lane, t.ci, stun) || tKey;
       const inLane = [0, 1, 2].map(ci => occupants(enemy, lane, ci)).filter(ks => ks.length);
       inLane.forEach((ks, n) => ks.forEach(k => add(k, k === main ? "target" : "also", 100, n === 0 ? 100 : 50)));
       if (isHalf(main)) notes.push(`Shoots down lane ${lane}. Tap a unit behind the guard to aim down its lane.`);
@@ -433,12 +432,13 @@ function currentPreview() {
   const def = unitDef(state.set, id);
   const enemySide = enemyOf(selected.side);
   const enemy = board(enemySide);
-  const picks = pickable(def, enemy);
-  const safe = protectedBy(def, enemy, picks);
+  const stun = stunsOf(enemySide);
+  const picks = pickable(def, enemy, stun);
+  const safe = protectedBy(def, enemy, picks, stun);
   // Tapping an ally behind a guard aims the gun down that lane; the guard still takes the first hit.
   const aims = def.id === "gun" ? safe : new Set();
   if (!targetKey || !(picks.has(targetKey) || aims.has(targetKey))) targetKey = spotsInOrder().find(k => picks.has(k)) || null;
-  const pv = targetKey ? attackPreview(state.set, def, targetKey, enemy) : { hits: [], notes: [] };
+  const pv = targetKey ? attackPreview(state.set, def, targetKey, enemy, stun) : { hits: [], notes: [] };
   return { def, enemySide, enemy, picks, safe, aims, ...pv };
 }
 
@@ -453,8 +453,7 @@ function renderArena() {
     const occ = board(side)[k];
     let cls = "cell";
     if (!occ && (isHalf(k) || (armed && !isOpen(board(side), k)))) {
-      const show = armed && hasHalfSpots() && isHalf(k) && canStandOn(armed, k) && isOpen(board(side), k);
-      p.setAttribute("class", show ? "cell half-open" : isHalf(k) ? "cell half-off" : "cell");
+      p.setAttribute("class", isHalf(k) ? "cell half-off" : "cell");
       return;
     }
     if (armed) cls += occ ? ` occ-${side}` : " armed-target";
@@ -469,6 +468,8 @@ function renderArena() {
     if (selected && selected.side === side && selected.key === k) cls += " selected";
     p.setAttribute("class", cls);
   });
+
+  renderDots(!!armed);
 
   // sprites and name pills
   const gs = $("g-sprites");
@@ -492,7 +493,7 @@ function renderArena() {
       const name = pill(gs, g.cx, g.feetY - 160, label, color, { h: 28, charW: 10 });
       if (isHalf(k)) {
         // With H12 and H23 both filled these pills lie over the upper unit, so they must not catch taps.
-        const guard = pill(gs, g.cx, g.feetY - 187, "GUARD · 2 LANES", color, { h: 22, charW: 8, cls: "guard-text" });
+        const guard = pill(gs, g.cx, g.feetY - 187, stunsOf(side)[k] ? "STUNNED · 3/3" : "GUARD · 2 LANES", stunsOf(side)[k] ? "#8b5cf6" : color, { h: 22, charW: 8, cls: "guard-text" });
         for (const n of [name, guard]) n.setAttribute("pointer-events", "none");
       }
     }
@@ -553,6 +554,10 @@ function renderArena() {
 
 const laneText = k => (isHalf(k) ? `lanes ${lanesOf(k).join("-")}` : `lane ${parseKey(k).lane}`);
 function sideWhere(side, k) {
+  if (isHalf(k)) {
+    const col = COLS[parseKey(k).ci];
+    return `${side === "blue" ? "Blue" : "Red"} · ${col[0].toUpperCase()}${col.slice(1)} row · Lanes ${lanesOf(k).join("-")}`;
+  }
   return `${side === "blue" ? "Blue" : "Red"} · ${COLS[parseKey(k).ci]} row · ${laneText(k)}`;
 }
 
@@ -575,11 +580,14 @@ function renderInfo() {
   const rows = target
     ? `<dt>Target</dt><dd>${nameOf(target.key)} (${laneText(target.key)}, ${COLS[parseKey(target.key).ci]})</dd>
        <dt>Hit</dt><dd>${target.hit}%</dd><dt>Damage</dt><dd>${target.dmg}%</dd>
-       <dt>Also hit</dt><dd>${also.length ? also.map(h => `${nameOf(h.key)} ${h.dmg}%`).join(", ") : "none"}</dd>
+       <dt>Also hit</dt><dd>${also.length ? also.map(h => `${nameOf(h.key)} ${h.dmg}%`).join(", ") : pv.safe.size ? `None · ${pv.safe.size} unit${pv.safe.size > 1 ? "s" : ""} protected` : "none"}</dd>
        ${state.set === "atlantica" ? `<dt>Stun</dt><dd>${pv.def.magic ? "magic, adds no stun" : "+1 to each unit hit"}</dd>` : ""}`
     : `<dt>Target</dt><dd>No enemy to pick yet</dd>`;
   const notes = pv.notes.length ? `<p class="rule muted">${pv.notes.join(" ")}</p>` : "";
-  const guards = isHalf(selected.key) ? `<p class="rule">Guards lanes ${lanesOf(selected.key).join(" and ")} against melee picks</p>` : "";
+  const guards = isHalf(selected.key) ? `<p class="rule">Guards lanes ${lanesOf(selected.key).join(" and ")} against melee picks. While stunned it doesn't guard.</p>` : "";
+  const stunned = !!stunsOf(selected.side)[selected.key];
+  const guardTag = !isHalf(selected.key) ? "" : stunned ? ' <span class="tag any">STUNNED · 3/3</span>' : ` <span class="tag guard-${selected.side}">GUARD · 2 LANES</span>`;
+  const stunBtn = isHalf(selected.key) ? `<button type="button" data-act="stun">${stunned ? "Clear stun" : "Stun"}</button>` : "";
   const ph = PLACEHOLDER[pv.def.sprite || pv.def.id] ? " (placeholder art)" : "";
 
   info.className = "info";
@@ -588,29 +596,30 @@ function renderInfo() {
     <div class="who">
       <h3>${pv.def.name}${ph}</h3>
       <div class="where">${sideWhere(selected.side, selected.key)}</div>
-      ${tag}
+      ${tag}${guardTag}
       <p class="rule">${pv.def.rule}</p>${guards}${notes}
     </div>
     <div class="turn"><h4>THIS TURN</h4><dl>${rows}</dl></div>
-    <div class="info-actions"><button type="button" class="remove" data-act="remove">Remove</button></div>`;
+    <div class="info-actions">${stunBtn}<button type="button" class="remove" data-act="remove">Remove</button></div>`;
 
   sheet.innerHTML = `
     <div class="sheet-head">
       <img src="${spriteUrl(selected.side, id, state.set)}" alt="">
-      <div><h3>${pv.def.name}</h3><div class="where">${sideWhere(selected.side, selected.key)}</div></div>
+      <div><h3>${pv.def.name}</h3><div class="where">${sideWhere(selected.side, selected.key)}</div>${guardTag}</div>
       <button type="button" class="close" data-act="close" aria-label="Back to the unit list">✕</button>
     </div>
     <dl>${rows}</dl>
     <p class="rule">${pv.def.rule}</p>${guards}${notes}
-    <button type="button" class="remove" data-act="remove">Remove from board</button>`;
+    ${stunBtn}<button type="button" class="remove" data-act="remove">Remove from board</button>`;
 }
 
 // ---------- actions ----------
 function commit() { saveState(); render(); }
 
-function place(side, k, id) { board(side)[k] = id; }
+function place(side, k, id) { board(side)[k] = id; delete stunsOf(side)[k]; }
 function removeAt(side, k) {
   delete board(side)[k];
+  delete stunsOf(side)[k];
   if (selected && selected.side === side && selected.key === k) selected = null;
 }
 function moveOrSwap(from, to) {
@@ -619,6 +628,12 @@ function moveOrSwap(from, to) {
   const b = board(to.side)[to.key];
   board(to.side)[to.key] = a;
   if (b) board(from.side)[from.key] = b; else delete board(from.side)[from.key];
+  // Stun goes with the unit, but is only kept on half-tile spots, where it changes the rules.
+  const sa = stunsOf(from.side)[from.key], sb = stunsOf(to.side)[to.key];
+  delete stunsOf(from.side)[from.key];
+  delete stunsOf(to.side)[to.key];
+  if (sa && isHalf(to.key)) stunsOf(to.side)[to.key] = true;
+  if (sb && isHalf(from.key)) stunsOf(from.side)[from.key] = true;
   if (selected && selected.side === from.side && selected.key === from.key) selected = { ...to };
 }
 function setArmed(id) {
@@ -668,29 +683,42 @@ function cellAt(x, y) {
   if (hit && hit.classList && hit.classList.contains("cell")) return { side: hit.dataset.side, key: hit.dataset.key };
   return null;
 }
-// The spot a unit would land on, or null. Full and half-tile spots overlap, so take the usable one
-// whose centre is nearest to the pointer.
-function spotAt(x, y, unit, from) {
+// The spot a unit would land on, or null. The band around a lane line (the middle half of a half-tile
+// spot's height) means the half-tile spot; anywhere else means the full tile under the pointer.
+function spotAt(x, y, from) {
   if (!hasHalfSpots()) return cellAt(x, y);
   const svg = $("arena"), under = document.elementFromPoint(x, y);
   if (!under || !svg.contains(under)) return null;
   const pt = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse());
-  let best = null, bestDist = Infinity;
-  for (const side of SIDES) for (const k of spotsInOrder()) {
-    const g = GEOM[`${side}:${k}`];
-    const i = COL_LINES[side].order.indexOf(k.split("-")[1]);
-    if (pt.y < g.quad[0][1] || pt.y > g.quad[2][1] || pt.x < xAt(side, i, pt.y) || pt.x > xAt(side, i + 1, pt.y)) continue;
-    if (!canDrop(side, k, unit, from)) continue;
-    const dist = Math.abs(pt.y - g.cy);
-    if (dist < bestDist) { best = { side, key: k }; bestDist = dist; }
+  const row = LANES.find(l => pt.y >= ROW_Y[l - 1] && pt.y <= ROW_Y[l]);
+  if (!row) return null;
+  for (const side of SIDES) for (const col of COLS) {
+    const i = COL_LINES[side].order.indexOf(col);
+    if (pt.x < xAt(side, i, pt.y) || pt.x > xAt(side, i + 1, pt.y)) continue;
+    const halves = HALF_LANES.map(l => ({ k: `${l}-${col}`, g: GEOM[`${side}:${l}-${col}`] }));
+    const inBand = halves.find(h => Math.abs(pt.y - h.g.cy) <= (h.g.quad[2][1] - h.g.quad[0][1]) / 4 && canDrop(side, h.k, from));
+    if (inBand) return { side, key: inBand.k };
+    // A unit already on a half-tile spot can be swapped from anywhere on its spot.
+    const filled = halves.find(h => board(side)[h.k] && pt.y >= h.g.quad[0][1] && pt.y <= h.g.quad[2][1]
+      && !(from && from.side === side && from.key === h.k));
+    if (filled) return { side, key: filled.k };
+    return canDrop(side, `${row}-${col}`, from) ? { side, key: `${row}-${col}` } : null;
   }
-  return best;
+  return null;
 }
-function canDrop(side, k, unit, from) {
-  if (!canStandOn(unit, k)) return false;
-  const there = board(side)[k];
-  if (there) return !from || canStandOn(there, from.key); // a swap sends that unit to the spot we leave
-  return isOpen(board(side), k, from && from.side === side ? from.key : undefined);
+function canDrop(side, k, from) {
+  return !!board(side)[k] || isOpen(board(side), k, from && from.side === side ? from.key : undefined);
+}
+// A purple dot on every open half-tile spot, while placing a unit.
+function renderDots(show, from) {
+  const gd = $("g-dots");
+  gd.innerHTML = "";
+  if (!show || !hasHalfSpots()) return;
+  for (const side of SIDES) for (const k of halfKeys()) {
+    if (board(side)[k] || !canDrop(side, k, from)) continue;
+    const g = GEOM[`${side}:${k}`];
+    el("circle", { cx: g.cx, cy: g.cy, r: 10.5, class: "half-dot" }, gd);
+  }
 }
 function overList(x, y) {
   const r = $("units-panel").getBoundingClientRect();
@@ -726,9 +754,12 @@ function beginDrag() {
 
 function paintDrag(x, y) {
   drag.ghost.style.transform = `translate(${x - 48}px, ${y - 80}px)`;
-  const over = spotAt(x, y, drag.unit, drag.from);
+  const over = spotAt(x, y, drag.from);
+  const overHalf = over && isHalf(over.key) && !board(over.side)[over.key] ? over : null;
+  const closing = overHalf ? lanesOf(over.key).map(l => key(l, parseKey(over.key).ci)) : [];
   const onList = !!drag.from && overList(x, y);
   drag.over = over;
+  drag.ghost.style.visibility = overHalf ? "hidden" : ""; // it would cover the spot's label
   drag.onList = onList;
   document.querySelectorAll("#g-cells .cell").forEach(p => {
     const side = p.dataset.side, k = p.dataset.key;
@@ -736,13 +767,13 @@ function paintDrag(x, y) {
     const occ = board(side)[k];
     let cls = "cell";
     if (isFrom) cls += onList ? " removing" : ` occ-${side}`;
-    else if (over && over.side === side && over.key === k) cls += occ ? " swap-over" : " over";
-    else if (isHalf(k) && !hasHalfSpots()) cls += " half-off";
-    else if (!canDrop(side, k, drag.unit, drag.from)) cls += occ ? ` occ-${side}` : isHalf(k) ? " half-off" : "";
-    else if (isHalf(k) && !occ) cls += " half-open";
-    else cls += occ ? " swap" : " drop";
+    else if (over && over.side === side && over.key === k) cls += occ ? " swap-over" : overHalf ? " half-over" : " over";
+    else if (isHalf(k) && !occ) cls += " half-off";
+    else if (overHalf && side === over.side && closing.includes(k)) cls += " cant-reach";
+    else if (canDrop(side, k, drag.from)) cls += occ ? " swap" : " drop";
     p.setAttribute("class", cls);
   });
+  renderDots(true, drag.from);
   const panel = $("units-panel");
   panel.classList.toggle("remove-zone", !!drag.from);
   panel.classList.toggle("remove-over", onList);
@@ -754,6 +785,7 @@ function paintDrag(x, y) {
       href: spriteUrl(over.side, drag.unit, state.set), x: g.cx - 80, y: g.feetY - 150, width: 160, height: 150,
       preserveAspectRatio: "xMidYMax meet", opacity: 0.5,
     }, gp);
+    if (overHalf) pill(gp, g.cx, g.quad[0][1] - 34, `HALF-TILE SPOT · LANES ${lanesOf(over.key).join("-")}`, "#8b5cf6", { h: 28, charW: 10 });
   }
 }
 
@@ -776,6 +808,7 @@ function endDrag() {
   panel.classList.remove("remove-zone", "remove-over");
   document.querySelectorAll(".unit-card.dragging").forEach(c => c.classList.remove("dragging"));
   $("g-preview").innerHTML = "";
+  renderDots(false);
 }
 
 function onUp(e) {
@@ -833,7 +866,7 @@ function wire() {
     if (!p) return;
     e.preventDefault();
     if (armed) {
-      const spot = spotAt(e.clientX, e.clientY, armed);
+      const spot = spotAt(e.clientX, e.clientY);
       if (spot) onCellTap(spot.side, spot.key);
       return;
     }
@@ -854,23 +887,27 @@ function wire() {
       state.boards[state.set][side] = {};
       s[side].forEach((row, li) => row.forEach((id, ci) => { if (id) state.boards[state.set][side][key(li + 1, ci)] = id; }));
     }
+    if (hasHalfSpots()) state.stunned = noStuns();
     selected = { side: "blue", key: "1-front" }; targetKey = null;
     closeMenu(); commit();
   });
   $("btn-guard-sample").addEventListener("click", () => {
     state.boards.ideas = { blue: { ...GUARD_SAMPLE.blue }, red: { ...GUARD_SAMPLE.red } };
+    state.stunned = noStuns();
     selected = { side: "blue", key: "2-front" }; targetKey = null;
     closeMenu(); commit();
   });
   $("btn-swap").addEventListener("click", () => {
     const b = state.boards[state.set];
     [b.blue, b.red] = [b.red, b.blue];
+    if (hasHalfSpots()) state.stunned = { blue: state.stunned.red, red: state.stunned.blue };
     if (selected) selected = { side: enemyOf(selected.side), key: selected.key };
     targetKey = null;
     closeMenu(); commit();
   });
   $("btn-clear").addEventListener("click", () => {
     state.boards[state.set] = { blue: {}, red: {} };
+    if (hasHalfSpots()) state.stunned = noStuns();
     selected = null; targetKey = null;
     closeMenu(); commit();
   });
@@ -895,6 +932,11 @@ function wire() {
     const b = e.target.closest("[data-act]");
     if (!b) return;
     if (b.dataset.act === "remove" && selected) { removeAt(selected.side, selected.key); commit(); }
+    if (b.dataset.act === "stun" && selected) {
+      const stun = stunsOf(selected.side);
+      if (stun[selected.key]) delete stun[selected.key]; else stun[selected.key] = true;
+      commit();
+    }
     if (b.dataset.act === "close") { selected = null; render(); }
   };
   $("info").addEventListener("click", actOn);
